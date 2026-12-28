@@ -262,7 +262,11 @@ class VL53L1X:
 
     @property
     def distance_mode(self):
-        """The distance mode. 1=short (up to 136cm) , 2=long (up to 360cm)."""
+        """The distance mode. 1=short (up to 136cm), 2=long (up to 360cm).
+
+        If the timing budget is 15 ms, set it to a budget supported by both modes
+        before switching to long mode.
+        """
         mode = self._read_register(_PHASECAL_CONFIG__TIMEOUT_MACROP)[0]
         if mode == 0x14:
             return 1  # short distance
@@ -281,6 +285,8 @@ class VL53L1X:
             self._write_register(_SD_CONFIG__WOI_SD0, b"\x07\x05")
             self._write_register(_SD_CONFIG__INITIAL_PHASE_SD0, b"\x06\x06")
         elif mode == 2:
+            if self._timing_budget not in TB_LONG_DIST:
+                raise ValueError("Invalid timing budget.")
             # long distance
             self._write_register(_PHASECAL_CONFIG__TIMEOUT_MACROP, b"\x0a")
             self._write_register(_RANGE_CONFIG__VCSEL_PERIOD_A, b"\x0f")
